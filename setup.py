@@ -1,6 +1,6 @@
 """
-Flash Attention Legacy — Build & Install
-Compiles CUDA kernels for Pascal (SM 6.x) and Volta (SM 7.0)
+Flash Attention Legacy - Xavier JetPack 5 build
+Compiles CUDA kernels specifically for Xavier's Volta SM 7.2 GPU.
 """
 
 import sys
@@ -12,7 +12,7 @@ from torch.utils.cpp_extension import BuildExtension, CUDAExtension, CUDA_HOME
 # ---------------------------------------------------------------------------
 # Version
 # ---------------------------------------------------------------------------
-VERSION = "0.5.0"
+VERSION = "0.5.0+xavierjp5"
 
 # ---------------------------------------------------------------------------
 # Check CUDA availability
@@ -43,16 +43,14 @@ include_dirs = [
 
 # ---------------------------------------------------------------------------
 # NVCC flags
-# Target: SM 6.0 (Pascal P100), SM 6.1 (Pascal GTX 1080), SM 7.0 (Volta V100)
+# Target only Xavier's SM 7.2. Keeping this wheel device-specific avoids
+# compiling unused Pascal/V100 cubins and prevents accidental deployment of a
+# generic build that was never tested on JetPack 5.
 # ---------------------------------------------------------------------------
 nvcc_flags = [
     "-O3",
     "--use_fast_math",
-    # Generate code for all target architectures
-    "-gencode", "arch=compute_60,code=sm_60",   # Pascal P100
-    "-gencode", "arch=compute_61,code=sm_61",   # Pascal GTX 1080/Ti
-    "-gencode", "arch=compute_70,code=sm_70",   # Volta V100
-    "-gencode", "arch=compute_70,code=compute_70",  # PTX for forward compat
+    "-gencode", "arch=compute_72,code=sm_72",
     # FP16 support
     "--expt-relaxed-constexpr",
     "--expt-extended-lambda",
@@ -97,11 +95,19 @@ setup(
     version=VERSION,
     author="Stefano Campese",
     author_email="sircampydevelop@gmail.com",
-    description="Flash Attention v2 for Pascal (SM 6.x) and Volta (SM 7.0) GPUs",
+    description="Flash Attention v2 for Jetson AGX Xavier (SM 7.2 / JetPack 5)",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/sirCamp/flash-attention-legacy",
-    packages=find_packages(include=["flash_attn_legacy", "flash_attn_legacy.*", "examples"]),
+    packages=find_packages(
+        include=[
+            "flash_attn",
+            "flash_attn.*",
+            "flash_attn_legacy",
+            "flash_attn_legacy.*",
+            "examples",
+        ],
+    ),
     ext_modules=ext_modules,
     cmdclass={"build_ext": BuildExtension},
     python_requires=">=3.8",
