@@ -2,7 +2,7 @@
 
 **Flash Attention v2 for Pascal and Volta GPUs**
 
-CUDA implementation of [Flash Attention v2](https://arxiv.org/abs/2307.09288) for older NVIDIA GPUs not supported by the [official flash-attn package](https://github.com/Dao-AILab/flash-attention).
+CUDA implementation of [Flash Attention v2](https://arxiv.org/abs/2307.08691) for older NVIDIA GPUs not supported by the [official flash-attn package](https://github.com/Dao-AILab/flash-attention).
 
 ## Why?
 
@@ -413,7 +413,7 @@ pytest tests/test_generation_benchmark.py -v -s -k "prefill"
 ## References
 
 - Dao et al., [FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness](https://arxiv.org/abs/2205.14135) (2022)
-- Dao, [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.09288) (2023)
+- Dao, [FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning](https://arxiv.org/abs/2307.08691) (2023)
 - Milakov & Gimelshein, [Online normalizer calculation for softmax](https://arxiv.org/abs/1805.02867) (2018)
 
 ## Citation

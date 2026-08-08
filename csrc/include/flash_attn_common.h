@@ -150,53 +150,53 @@ struct FlashAttnBwdParams {
 // Tile sizes — tuned per architecture and head dimension
 // ---------------------------------------------------------------------------
 
-// VOLTA (SM 7.0): tensor cores (wmma 16x16x16), up to 96 KB shared
+// VOLTA/XAVIER (SM 7.x): tensor cores (wmma 16x16x16).
 // Br = NUM_THREADS so every thread owns exactly one Q row →
 // 100% utilization during softmax and P@V phases.
+//
+// Xavier uses conservative tiles that stay within the default 48 KB per-block
+// shared-memory budget. This avoids relying on a large dynamic-shared-memory
+// carveout and increases the number of independent query-row blocks available
+// to its small number of SMs.
 
 struct TileVolta_d32 {
     static constexpr int Br = 128;   // = 4 warps × 32 → 100% thread utilization
     static constexpr int Bc = 32;    // Must be <= d for PV_CHUNK loop (PV_CHUNK = Bc)
     static constexpr int d  = 32;
-    // Shared: Q[128,32] + K[32,32] + V[32,32] (half) + S[128,32](float) + P[128,32](half)
-    //       = (128*32 + 2*32*32)*2 + 128*32*4 + 128*32*2 = 12288 + 16384 + 8192 = 36 KB
+    // Shared: Q/K/V + S(float) + P(half) = 36 KB
     static constexpr int kNumWarps = 4;
 };
 
 struct TileVolta_d64 {
     static constexpr int Br = 128;   // = 4 warps × 32 → 100% thread utilization
-    static constexpr int Bc = 64;
+    static constexpr int Bc = 32;
     static constexpr int d  = 64;
-    // Shared: Q[128,64] + K[64,64] + V[64,64] + S[128,64]float
-    //       = (128*64 + 2*64*64)*2 + 128*64*4 = 32768 + 32768 = 64 KB
+    // Shared: Q/K/V + S(float) + P(half) = 48 KB
     static constexpr int kNumWarps = 4;
 };
 
 struct TileVolta_d96 {
     static constexpr int Br = 128;   // = 4 warps × 32 → 100% thread utilization
-    static constexpr int Bc = 32;
+    static constexpr int Bc = 16;
     static constexpr int d  = 96;
-    // Shared: Q[128,96] + K[32,96] + V[32,96] (half) + S[128,32](float) + P[128,32](half)
-    //       = (128*96 + 2*32*96)*2 + 128*32*4 + 128*32*2 = 36864 + 16384 + 8192 = 60 KB
+    // Shared: Q/K/V + S(float) + P(half) = 42 KB
     static constexpr int kNumWarps = 4;
 };
 
 struct TileVolta_d128 {
-    static constexpr int Br = 128;   // = 4 warps × 32 → 100% thread utilization
-    static constexpr int Bc = 32;
+    static constexpr int Br = 96;    // = 3 warps × 32 → 100% thread utilization
+    static constexpr int Bc = 16;
     static constexpr int d  = 128;
-    // Shared: Q[128,128] + K[32,128] + V[32,128] + S[128,32]float
-    //       = (128*128 + 2*32*128)*2 + 128*32*4 = 49152 + 16384 = 64 KB
-    static constexpr int kNumWarps = 4;
+    // Shared: Q/K/V + S(float) + P(half) = 41 KB
+    static constexpr int kNumWarps = 3;
 };
 
 struct TileVolta_d256 {
-    static constexpr int Br = 64;    // = 2 warps × 32
+    static constexpr int Br = 32;    // = 1 warp × 32
     static constexpr int Bc = 16;
     static constexpr int d  = 256;
-    // Shared: Q[64,256] + K[16,256] + V[16,256] (half) + S[64,16](float) + P[64,16](half)
-    //       = (64*256 + 2*16*256)*2 + 64*16*4 + 64*16*2 = 49152 + 4096 + 2048 = 54 KB
-    static constexpr int kNumWarps = 2;
+    // Shared: Q/K/V + S(float) + P(half) = 35 KB
+    static constexpr int kNumWarps = 1;
 };
 
 // PASCAL (SM 6.x): no tensor cores, 48 KB shared memory

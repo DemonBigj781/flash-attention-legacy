@@ -85,12 +85,17 @@ __device__ __forceinline__ void wmma_gemm_ABt(
     constexpr int ntiles_m = M / TILE_M;
     constexpr int ntiles_n = N / TILE_N;
     constexpr int total_tiles = ntiles_m * ntiles_n;
-    constexpr int tiles_per_warp = (total_tiles + NUM_WARPS - 1) / NUM_WARPS;
+    static_assert(total_tiles % NUM_WARPS == 0,
+                  "Q-row WMMA tiles must divide evenly between warps");
+    constexpr int tiles_per_warp = total_tiles / NUM_WARPS;
+    static_assert(tiles_per_warp % ntiles_n == 0,
+                  "each warp must own complete Q-row tile groups");
 
     #pragma unroll
     for (int t = 0; t < tiles_per_warp; t++) {
-        int tile_idx = warp_id + t * NUM_WARPS;
-        if (tile_idx >= total_tiles) break;
+        // FlashAttention-2 split-Q mapping: each warp owns contiguous Q-row
+        // tiles and traverses every K-column tile for those rows.
+        int tile_idx = warp_id * tiles_per_warp + t;
 
         int tm = tile_idx / ntiles_n;
         int tn = tile_idx % ntiles_n;
@@ -134,12 +139,17 @@ __device__ __forceinline__ void wmma_gemm_AB(
     constexpr int ntiles_m = M / TILE_M;
     constexpr int ntiles_n = N_OUT / TILE_N;
     constexpr int total_tiles = ntiles_m * ntiles_n;
-    constexpr int tiles_per_warp = (total_tiles + NUM_WARPS - 1) / NUM_WARPS;
+    static_assert(total_tiles % NUM_WARPS == 0,
+                  "output-row WMMA tiles must divide evenly between warps");
+    constexpr int tiles_per_warp = total_tiles / NUM_WARPS;
+    static_assert(tiles_per_warp % ntiles_n == 0,
+                  "each warp must own complete output-row tile groups");
 
     #pragma unroll
     for (int t = 0; t < tiles_per_warp; t++) {
-        int tile_idx = warp_id + t * NUM_WARPS;
-        if (tile_idx >= total_tiles) break;
+        // Keep the same split-Q ownership for P@V so each warp produces the
+        // output rows corresponding to the score rows it computed above.
+        int tile_idx = warp_id * tiles_per_warp + t;
 
         int tm = tile_idx / ntiles_n;
         int tn = tile_idx % ntiles_n;
@@ -179,7 +189,6 @@ flash_attn_fwd_volta_kernel(FlashAttnParams params) {
 
     // P@V output chunk size: process d in chunks of Bc columns.
     // smem_PV reuses smem_S space, both are [Br, Bc] in their respective types.
-    // d=64, Bc=64 → 1 pass.  d=128, Bc=32 → 4 passes.
     constexpr int PV_CHUNK = Bc;
 
     const int bh_idx = blockIdx.y;

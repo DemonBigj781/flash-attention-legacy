@@ -232,8 +232,10 @@ std::vector<torch::Tensor> flash_attn_forward_varlen(
     // Br depends on arch and head_dim — must match tile configs in flash_attn_common.h
     int Br;
     if (sm >= 70) {
-        // Volta: Br from TileVolta_dN
-        Br = (d <= 128) ? 128 : 64;  // d=32/64/96/128 → 128, d=256 → 64
+        // Xavier Volta: conservative query-row tiles from TileVolta_dN.
+        if (d <= 96) Br = 128;
+        else if (d == 128) Br = 96;
+        else Br = 32;
     } else {
         // Pascal: Br from TilePascal_dN
         if (d <= 64) Br = 128;       // d=32/64 → 128

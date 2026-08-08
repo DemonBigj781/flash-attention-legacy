@@ -12,7 +12,7 @@ from torch.utils.cpp_extension import BuildExtension, CUDAExtension, CUDA_HOME
 # ---------------------------------------------------------------------------
 # Version
 # ---------------------------------------------------------------------------
-VERSION = "0.5.0+xavierjp5"
+VERSION = "0.5.1+xavierjp5fa2"
 
 # ---------------------------------------------------------------------------
 # Check CUDA availability

@@ -7,6 +7,7 @@ Supports MHA, GQA (grouped-query), and MQA (multi-query) attention.
 Architectures:
     - Pascal: Tesla P100, GTX 1080/Ti (SM 6.0, 6.1)
     - Volta:  Tesla V100, Titan V      (SM 7.0)
+    - Xavier: Jetson AGX Xavier        (SM 7.2, device-specific build)
 
 Head dimensions: 32, 64, 96, 128, 256
 
@@ -26,7 +27,7 @@ Quick start:
     >>> out_gqa = flash_attention(q, k_gqa, v_gqa, is_causal=True)
 """
 
-__version__ = "0.5.0+xavierjp5"
+__version__ = "0.5.1+xavierjp5fa2"
 
 from .flash_attn import (
     flash_attention,
